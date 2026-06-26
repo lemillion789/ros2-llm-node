@@ -1,0 +1,44 @@
+# Wendy-specific config (appId, GPU entitlement) lives in wendy.json.
+# Both services use host networking so the llm-node can participate in
+# the host ROS 2 DDS graph and reach Ollama on localhost:11434.
+services:
+  ollama:
+    build:
+      context: ./ollama
+    network_mode: host
+    volumes:
+      - ros2-llm-node-models:/models
+
+  stt-node:
+    build:
+      context: ./stt-node
+    depends_on:
+      - ollama
+
+  llm-node:
+    build:
+      context: ./llm-node
+    network_mode: host
+    depends_on:
+      - ollama
+      - stt-node
+
+  splitter-node:
+    build:
+      context: ./splitter-node
+    network_mode: host
+    depends_on:
+      - llm-node
+
+  camera-node:
+    build:
+      context: ./camera-node
+    network_mode: host
+    devices:
+      - /dev/video0:/dev/video0
+    ports:
+      - "3003:3003"
+
+volumes:
+  ros2-llm-node-models:
+  ros2-llm-node-whisper:
